@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Form User</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+            background: white;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #333;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .form-group {
+            margin-bottom: 20px;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+            color: #555;
+        }
+        input, select {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+        input:focus, select:focus {
+            outline: none;
+            border-color: #007bff;
+        }
+        .btn-container {
+            display: flex;
+            gap: 10px;
+            margin-top: 30px;
+        }
+        button {
+            padding: 12px 20px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+            flex: 1;
+        }
+        .btn-primary {
+            background: #007bff;
+            color: white;
+        }
+        .btn-primary:hover {
+            background: #0056b3;
+        }
+        .btn-secondary {
+            background: #6c757d;
+            color: white;
+        }
+        .btn-secondary:hover {
+            background: #545b62;
+        }
+        .btn-danger {
+            background: #dc3545;
+            color: white;
+        }
+        .btn-danger:hover {
+            background: #c82333;
+        }
+        .message {
+            padding: 10px;
+            margin-bottom: 20px;
+            border-radius: 4px;
+        }
+        .success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        .error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        .loading {
+            text-align: center;
+            padding: 20px;
+        }
+        .avatar-preview {
+            margin-top: 10px;
+        }
+        .avatar-preview img {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 2px solid #ddd;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1 id="formTitle">Tambah User Baru</h1>
+
+        <div id="message" style="display: none;"></div>
+        <div id="loading" class="loading" style="display: none;">Menyimpan...</div>
+
+        <form id="userForm" enctype="multipart/form-data">
+            <div class="form-group">
+                <label for="username">Username:</label>
+                <input type="text" id="username" name="username" required>
+            </div>
+
+            <div class="form-group">
+                <label for="email">Email:</label>
+                <input type="email" id="email" name="email" required>
+            </div>
+
+            <div class="form-group">
+                <label for="password">Password:</label>
+                <input type="password" id="password" name="password" required>
+            </div>
+
+            <div class="form-group">
+                <label for="role">Role:</label>
+                <select id="role" name="role">
+                    <option value="user">User</option>
+                    <option value="admin">Admin</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="avatar">Avatar (opsional):</label>
+                <input type="file" id="avatar" name="avatar" accept="image/*">
+                <div id="avatarPreview" class="avatar-preview" style="display: none;">
+                    <img id="previewImg" src="" alt="Preview">
+                </div>
+            </div>
+
+            <div class="btn-container">
+                <button type="submit" class="btn-primary" id="submitBtn">Simpan</button>
+                <button type="button" class="btn-secondary" onclick="window.location.href='users.html'">Kembali ke Daftar</button>
+                <button type="button" class="btn-danger" id="deleteBtn" style="display: none;" onclick="deleteUser()">Hapus</button>
+            </div>
+        </form>
+    </div>
+
+    <script>
+        let editingUserId = null;
+
+        // Check if editing existing user
+        const urlParams = new URLSearchParams(window.location.search);
+        const userId = urlParams.get('id');
+
+        if (userId) {
+            editingUserId = userId;
+            document.getElementById('formTitle').textContent = 'Edit User';
+            document.getElementById('password').required = false;
+            document.getElementById('password').placeholder = 'Kosongkan jika tidak ingin mengubah password';
+            document.getElementById('deleteBtn').style.display = 'block';
+            loadUserData(userId);
+        }
+
+        async function loadUserData(id) {
+            try {
+                const response = await fetch(`http://localhost/api-php-native-wiel/public/api/v1/users/${id}`);
+                const data = await response.json();
+
+                if (data) {
+                    document.getElementById('username').value = data.username;
+                    document.getElementById('email').value = data.email;
+                    document.getElementById('role').value = data.role;
+
+                    if (data.avatar) {
+                        document.getElementById('avatarPreview').style.display = 'block';
+                        document.getElementById('previewImg').src = `http://localhost/api-php-native-wiel/public${data.avatar}`;
+                    }
+                }
+            } catch (error) {
+                showMessage('Error loading user data: ' + error.message, 'error');
+            }
+        }
+
+        document.getElementById('userForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+
+            const loading = document.getElementById('loading');
+            const submitBtn = document.getElementById('submitBtn');
+
+            loading.style.display = 'block';
+            submitBtn.disabled = true;
+
+            try {
+                const formData = new FormData();
+                formData.append('username', document.getElementById('username').value);
+                formData.append('email', document.getElementById('email').value);
+                formData.append('role', document.getElementById('role').value);
+
+                const password = document.getElementById('password').value;
+                if (password) {
+                    formData.append('password', password);
+                }
+
+                const avatar = document.getElementById('avatar').files[0];
+                if (avatar) {
+                    formData.append('avatar', avatar);
+                }
+
+                let response;
+                if (editingUserId) {
+                    response = await fetch(`http://localhost/api-php-native-wiel/public/api/v1/users/${editingUserId}`, {
+                        method: 'PUT',
+                        body: formData
+                    });
+                } else {
+                    response = await fetch('http://localhost/api-php-native-wiel/public/api/v1/users', {
+                        method: 'POST',
+                        body: formData
+                    });
+                }
+
+                const result = await response.json();
+
+                if (response.ok) {
+                    showMessage(editingUserId ? 'User berhasil diperbarui!' : 'User berhasil ditambahkan!', 'success');
+                    if (!editingUserId) {
+                        document.getElementById('userForm').reset();
+                        document.getElementById('avatarPreview').style.display = 'none';
+                    }
+                } else {
+                    throw new Error(result.message || 'Terjadi kesalahan');
+                }
+            } catch (error) {
+                showMessage('Error: ' + error.message, 'error');
+            } finally {
+                loading.style.display = 'none';
+                submitBtn.disabled = false;
+            }
+        });
+
+        async function deleteUser() {
+            if (!confirm('Apakah Anda yakin ingin menghapus user ini?')) {
+                return;
+            }
+
+            const loading = document.getElementById('loading');
+            const deleteBtn = document.getElementById('deleteBtn');
+
+            loading.style.display = 'block';
+            deleteBtn.disabled = true;
+
+            try {
+                const response = await fetch(`http://localhost/api-php-native-wiel/public/api/v1/users/${editingUserId}`, {
+                    method: 'DELETE'
+                });
+
+                if (response.ok) {
+                    showMessage('User berhasil dihapus!', 'success');
+                    setTimeout(() => {
+                        window.location.href = 'users.html';
+                    }, 1500);
+                } else {
+                    const result = await response.json();
+                    throw new Error(result.message || 'Terjadi kesalahan');
+                }
+            } catch (error) {
+                showMessage('Error: ' + error.message, 'error');
+            } finally {
+                loading.style.display = 'none';
+                deleteBtn.disabled = false;
+            }
+        }
+
+        function showMessage(text, type) {
+            const message = document.getElementById('message');
+            message.textContent = text;
+            message.className = `message ${type}`;
+            message.style.display = 'block';
+
+            setTimeout(() => {
+                message.style.display = 'none';
+            }, 5000);
+        }
+
+        // Avatar preview
+        document.getElementById('avatar').addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    document.getElementById('previewImg').src = e.target.result;
+                    document.getElementById('avatarPreview').style.display = 'block';
+                };
+                reader.readAsDataURL(file);
+            }
+        });
+    </script>
+</body>
+</html>

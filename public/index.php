@@ -1,21 +1,20 @@
 <?php
 spl_autoload_register(function($class) {
-    // Ubah namespace jadi path file
-    $classPath = str_replace('\\', '/', $class);
+    // PSR-4 style autoloader for Src\ namespace
+    if (strpos($class, 'Src\\') === 0) {
+        $classPath = str_replace('\\', '/', substr($class, 4)); // remove 'Src\'
+        $file = __DIR__ . '/../src/' . $classPath . '.php';
 
-    // Tambahkan base directory (1 tingkat di atas /public)
-    $file = __DIR__ . '/../' . $classPath . '.php';
-
-    if (file_exists($file)) {
-        require $file;
-    } else {
-        // Tambahan opsional untuk debug
-        error_log("Autoload gagal: $file tidak ditemukan");
+        if (file_exists($file)) {
+            require $file;
+        } else {
+            // Tambahan opsional untuk debug
+            error_log("Autoload gagal: $file tidak ditemukan");
+        }
     }
 });
 
-
-$cfg = require __DIR__. '/../config/env.php';
+$cfg = require __DIR__ . '/../config/env.php';
 
 use Src\Helpers\Response;
 use Src\Middlewares\CorsMiddleware;
@@ -24,9 +23,53 @@ use Src\Middlewares\CorsMiddleware;
 CorsMiddleware::handle($cfg);
 if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
     http_response_code(204);
-    exit;}
+    exit;
+}
 
-// ===== Routing dasar =====
+/* ===========================================================
+   🛡️ RATE LIMITING (Batasi request per IP)
+   =========================================================== */
+$ip = $_SERVER['REMOTE_ADDR'] ?? 'unknown';
+$limit = 5;          // Maksimal request per jangka waktu
+$window = 60;          // Dalam detik (60 = 1 menit)
+$rateDir = __DIR__ . '/../storage/ratelimit/';
+
+if (!is_dir($rateDir)) {
+    mkdir($rateDir, 0777, true);
+}
+
+$file = $rateDir . md5($ip) . '.json';
+$now = time();
+
+if (file_exists($file)) {
+    $data = json_decode(file_get_contents($file), true);
+    if (!$data) $data = ['count' => 0, 'start' => $now];
+} else {
+    $data = ['count' => 0, 'start' => $now];
+}
+
+// Reset window jika sudah lewat waktunya
+if ($now - $data['start'] > $window) {
+    $data = ['count' => 0, 'start' => $now];
+}
+
+// Tambah hit
+$data['count']++;
+
+// Cek batas
+if ($data['count'] > $limit) {
+    $retryAfter = $window - ($now - $data['start']);
+    header('Retry-After: ' . $retryAfter);
+    Response::jsonError(429, 'Too Many Requests ');
+    exit;
+}
+
+// Simpan data rate limit
+file_put_contents($file, json_encode($data));
+
+/* ===========================================================
+   🚦 Routing dasar
+   =========================================================== */
 $uri = strtok($_SERVER['REQUEST_URI'], '?');
 $base = rtrim(dirname($_SERVER['SCRIPT_NAME']), '/');
 $path = '/' . trim(str_replace($base, '', $uri), '/');
@@ -41,6 +84,7 @@ $routes = [
     ['POST', '/api/v1/users', 'Src\Controllers\UserController@store'],
     ['PUT', '/api/v1/users/{id}', 'Src\Controllers\UserController@update'],
     ['DELETE', '/api/v1/users/{id}', 'Src\Controllers\UserController@destroy'],
+    ['GET', '/api/v1/uploads', 'Src\Controllers\UploadController@index'],
     ['POST', '/api/v1/upload', 'Src\Controllers\UploadController@store'],
 ];
 
@@ -72,4 +116,4 @@ if (!method_exists($class, $action)) {
     Response::jsonError(405, 'Method not allowed');
 }
 
-call_user_func_array([new $class($cfg), $action],$params);
+call_user_func_array([new $class($cfg), $action], $params);

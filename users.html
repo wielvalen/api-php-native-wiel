@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Daftar User</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #333;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .controls {
+            margin-bottom: 20px;
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+        input, select, button {
+            padding: 8px 12px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+        button {
+            background: #007bff;
+            color: white;
+            border: none;
+            cursor: pointer;
+        }
+        button:hover {
+            background: #0056b3;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+        th, td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #ddd;
+        }
+        th {
+            background-color: #f8f9fa;
+            font-weight: bold;
+        }
+        tr:hover {
+            background-color: #f5f5f5;
+        }
+        .action-btn {
+            padding: 4px 8px;
+            margin: 0 2px;
+            border: none;
+            border-radius: 3px;
+            cursor: pointer;
+            font-size: 12px;
+        }
+        .edit-btn {
+            background: #ffc107;
+            color: #212529;
+        }
+        .edit-btn:hover {
+            background: #e0a800;
+        }
+        .delete-btn {
+            background: #dc3545;
+            color: white;
+        }
+        .delete-btn:hover {
+            background: #c82333;
+        }
+        .loading {
+            text-align: center;
+            padding: 20px;
+        }
+        .error {
+            color: red;
+            text-align: center;
+            padding: 20px;
+        }
+        .pagination {
+            margin-top: 20px;
+            text-align: center;
+        }
+        .pagination button {
+            margin: 0 5px;
+        }
+        .avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            object-fit: cover;
+        }
+        .no-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: #ddd;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            color: #666;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Daftar User</h1>
+
+        <div class="controls">
+            <input type="text" id="search" placeholder="Cari username atau email..." onkeyup="searchUsers()">
+            <select id="roleFilter" onchange="filterByRole()">
+                <option value="">Semua Role</option>
+                <option value="admin">Admin</option>
+                <option value="user">User</option>
+            </select>
+            <select id="perPage" onchange="changePerPage()">
+                <option value="10">10 per halaman</option>
+                <option value="25">25 per halaman</option>
+                <option value="50">50 per halaman</option>
+            </select>
+            <button onclick="loadUsers()">Refresh</button>
+            <a href="user-form.html" style="text-decoration: none;"><button style="background: #28a745; color: white;">Tambah User</button></a>
+        </div>
+
+        <div id="loading" class="loading" style="display: none;">Memuat data...</div>
+        <div id="error" class="error" style="display: none;"></div>
+
+        <table id="usersTable">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Avatar</th>
+                    <th>Username</th>
+                    <th>Email</th>
+                    <th>Role</th>
+                    <th>Dibuat</th>
+                    <th>Diubah</th>
+                    <th>Aksi</th>
+                </tr>
+            </thead>
+            <tbody id="usersBody">
+                <tr>
+                    <td colspan="8" style="text-align: center;">Klik Refresh untuk memuat data</td>
+                </tr>
+            </tbody>
+        </table>
+
+        <div class="pagination" id="pagination" style="display: none;">
+            <button onclick="changePage(currentPage - 1)" id="prevBtn">Previous</button>
+            <span id="pageInfo"></span>
+            <button onclick="changePage(currentPage + 1)" id="nextBtn">Next</button>
+        </div>
+    </div>
+
+    <script>
+        let currentPage = 1;
+        let currentPerPage = 10;
+        let currentSearch = '';
+        let currentRole = '';
+
+        async function loadUsers() {
+            const loading = document.getElementById('loading');
+            const error = document.getElementById('error');
+            const table = document.getElementById('usersTable');
+
+            loading.style.display = 'block';
+            error.style.display = 'none';
+
+            try {
+                const params = new URLSearchParams({
+                    page: currentPage,
+                    per_page: currentPerPage,
+                    search: currentSearch,
+                    role: currentRole
+                });
+
+                const response = await fetch(`http://localhost/api-php-native-wiel/public/api/v1/users?${params}`);
+                const data = await response.json();
+
+                if (data.data) {
+                    displayUsers(data.data);
+                    displayPagination(data.meta);
+                } else {
+                    throw new Error('Format response tidak valid');
+                }
+            } catch (err) {
+                error.textContent = 'Error: ' + err.message;
+                error.style.display = 'block';
+                document.getElementById('usersBody').innerHTML = '<tr><td colspan="7" style="text-align: center; color: red;">Gagal memuat data</td></tr>';
+                document.getElementById('pagination').style.display = 'none';
+            } finally {
+                loading.style.display = 'none';
+            }
+        }
+
+        function displayUsers(users) {
+            const tbody = document.getElementById('usersBody');
+
+            if (users.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="8" style="text-align: center;">Tidak ada data user</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = users.map(user => `
+                <tr>
+                    <td>${user.id}</td>
+                    <td>
+                        ${user.avatar ?
+                            `<img src="http://localhost/api-php-native-wiel/public${user.avatar}" alt="Avatar" class="avatar">` :
+                            '<div class="no-avatar">N/A</div>'
+                        }
+                    </td>
+                    <td>${user.username}</td>
+                    <td>${user.email}</td>
+                    <td><span style="background: ${user.role === 'admin' ? '#dc3545' : '#28a745'}; color: white; padding: 2px 8px; border-radius: 3px; font-size: 12px;">${user.role}</span></td>
+                    <td>${new Date(user.created_at).toLocaleDateString('id-ID')}</td>
+                    <td>${new Date(user.updated_at).toLocaleDateString('id-ID')}</td>
+                    <td>
+                        <button class="action-btn edit-btn" onclick="editUser(${user.id})">Edit</button>
+                        <button class="action-btn delete-btn" onclick="deleteUser(${user.id}, '${user.username}')">Hapus</button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function displayPagination(meta) {
+            const pagination = document.getElementById('pagination');
+            const pageInfo = document.getElementById('pageInfo');
+            const prevBtn = document.getElementById('prevBtn');
+            const nextBtn = document.getElementById('nextBtn');
+
+            pageInfo.textContent = `Halaman ${meta.page} dari ${meta.last_page} (Total: ${meta.total})`;
+
+            prevBtn.disabled = meta.page <= 1;
+            nextBtn.disabled = meta.page >= meta.last_page;
+
+            pagination.style.display = meta.last_page > 1 ? 'block' : 'none';
+        }
+
+        function changePage(page) {
+            currentPage = page;
+            loadUsers();
+        }
+
+        function searchUsers() {
+            currentSearch = document.getElementById('search').value;
+            currentPage = 1;
+            loadUsers();
+        }
+
+        function filterByRole() {
+            currentRole = document.getElementById('roleFilter').value;
+            currentPage = 1;
+            loadUsers();
+        }
+
+        function changePerPage() {
+            currentPerPage = document.getElementById('perPage').value;
+            currentPage = 1;
+            loadUsers();
+        }
+
+        // Load data saat halaman pertama kali dimuat
+        window.onload = function() {
+            loadUsers();
+        };
+    </script>
+</body>
+</html>

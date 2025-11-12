@@ -1,12 +1,18 @@
-<?php return [
+<?php
+return [
     'db' => [
-        'dsn' =>'mysql:host=127.0.0.1;dbname=apiphp;charset=utf8mb4', 'user' =>'root','pass' =>''
+        'dsn'  => 'mysql:host=127.0.0.1;dbname=apiphp;charset=utf8mb4',
+        'user' => 'root',
+        'pass' => ''
     ],
-    'app' =>[
-        'env' =>'local',
+    'app' => [
+        'env' => 'local',
         'debug' => true,
         'base_url' => 'http://localhost/api-php-native-wiel/public',
-        'jwt_secret' => 'CHANGE_ME_to_a_long_random_secret_>32_char',
-        'allowed_origins' =>['http://localhost:3000','http://locahost']
+        'jwt_secret' => 'Cahaya_harapan_menerangi_langkahku_2025',
+        'allowed_origins' => [
+            'http://localhost:3000',
+            'http://localhost'
+        ]
     ]
-    ];
+];

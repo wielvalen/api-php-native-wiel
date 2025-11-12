@@ -1,5 +1,5 @@
 <?php
-namespace src\config;
+namespace Src\Config;
 use PDO; use PDOException;
 
 class Database {

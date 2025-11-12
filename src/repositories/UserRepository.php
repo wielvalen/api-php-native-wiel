@@ -11,18 +11,52 @@ class UserRepository {
         $this->db = Database::conn($cfg);
     }
 
-    public function paginate($page, $per) {
+    public function paginate($page, $per, $search = '', $sort = 'id', $direction = 'DESC') {
         $off = ($page - 1) * $per;
-        $total = (int) $this->db->query('SELECT COUNT(*) FROM users')->fetchColumn();
 
-        $stmt = $this->db->prepare('SELECT id,name,email,role,created_at,updated_at 
-            FROM users ORDER BY id DESC LIMIT :per OFFSET :off');
+        $whereClause = '';
+        $params = [];
+
+        if (!empty($search)) {
+            $whereClause = 'WHERE name LIKE :search OR email LIKE :search';
+            $params[':search'] = '%' . $search . '%';
+        }
+
+        // Validasi kolom sort
+        $allowedSortFields = ['id', 'name', 'email'];
+        if (!in_array($sort, $allowedSortFields)) {
+            $sort = 'id';
+        }
+
+        $direction = strtoupper($direction);
+        if (!in_array($direction, ['ASC', 'DESC'])) {
+            $direction = 'DESC';
+        }
+
+        // Hitung total data
+        $totalQuery = 'SELECT COUNT(*) FROM users ' . $whereClause;
+        $totalStmt = $this->db->prepare($totalQuery);
+        foreach ($params as $key => $value) {
+            $totalStmt->bindValue($key, $value);
+        }
+        $totalStmt->execute();
+        $total = (int) $totalStmt->fetchColumn();
+
+        // Query utama
+        $query = 'SELECT id, name, email FROM users ' .
+                 $whereClause . ' ORDER BY ' . $sort . ' ' . $direction . ' LIMIT :per OFFSET :off';
+        $stmt = $this->db->prepare($query);
+
+        foreach ($params as $key => $value) {
+            $stmt->bindValue($key, $value);
+        }
+
         $stmt->bindValue(':per', (int)$per, PDO::PARAM_INT);
         $stmt->bindValue(':off', (int)$off, PDO::PARAM_INT);
         $stmt->execute();
 
         return [
-            'data' => $stmt->fetchAll(),
+            'data' => $stmt->fetchAll(PDO::FETCH_ASSOC),
             'meta' => [
                 'total' => $total,
                 'page' => $page,
@@ -33,16 +67,16 @@ class UserRepository {
     }
 
     public function find($id) {
-        $s = $this->db->prepare('SELECT id,name,email,role,created_at,updated_at FROM users WHERE id=?');
+        $s = $this->db->prepare('SELECT id, name, email FROM users WHERE id = ?');
         $s->execute([$id]);
-        return $s->fetch();
+        return $s->fetch(PDO::FETCH_ASSOC);
     }
 
-    public function create($name, $email, $hash, $role='user') {
+    public function create($name, $email, $hash) {
         $this->db->beginTransaction();
         try {
-            $s = $this->db->prepare('INSERT INTO users(name,email,password_hash,role) VALUES(?,?,?,?)');
-            $s->execute([$name, $email, $hash, $role]);
+            $s = $this->db->prepare('INSERT INTO users (name, email, password_hash) VALUES (?, ?, ?)');
+            $s->execute([$name, $email, $hash]);
             $id = (int)$this->db->lastInsertId();
             $this->db->commit();
             return $this->find($id);
@@ -52,14 +86,19 @@ class UserRepository {
         }
     }
 
-    public function update($id, $name, $email, $role) {
-        $s = $this->db->prepare('UPDATE users SET name=?,email=?,role=? WHERE id=?');
-        $s->execute([$name, $email, $role, $id]);
+    public function update($id, $name, $email, $passwordHash = null) {
+        if ($passwordHash) {
+            $s = $this->db->prepare('UPDATE users SET name = ?, email = ?, password_hash = ? WHERE id = ?');
+            $s->execute([$name, $email, $passwordHash, $id]);
+        } else {
+            $s = $this->db->prepare('UPDATE users SET name = ?, email = ? WHERE id = ?');
+            $s->execute([$name, $email, $id]);
+        }
         return $this->find($id);
     }
 
     public function delete($id) {
-        $s = $this->db->prepare('DELETE FROM users WHERE id=?');
+        $s = $this->db->prepare('DELETE FROM users WHERE id = ?');
         return $s->execute([$id]);
     }
 }

@@ -32,23 +32,23 @@ class Validator {
             foreach ($rules as $rule) {
                 if ($rule == 'required' && empty($value)) {
                     $this->errors[$field][] = "The $field field is required.";
-                } elseif ($rule == 'email' && !filter_var($value, FILTER_VALIDATE_EMAIL)) {
+                } elseif ($rule == 'email' && $value !== null && !filter_var($value, FILTER_VALIDATE_EMAIL)) {
                     $this->errors[$field][] = "The $field must be a valid email address.";
-                } elseif ($rule == 'numeric' && !is_numeric($value)) {
+                } elseif ($rule == 'numeric' && $value !== null && !is_numeric($value)) {
                     $this->errors[$field][] = "The $field must be a number.";
                 } elseif (strpos($rule, 'min:') === 0) {
                     $min = (int)substr($rule, 4);
-                    if (strlen($value) < $min) {
+                    if ($value !== null && strlen($value) < $min) {
                         $this->errors[$field][] = "The $field must be at least $min characters.";
                     }
                 } elseif (strpos($rule, 'max:') === 0) {
                     $max = (int)substr($rule, 4);
-                    if (strlen($value) > $max) {
+                    if ($value !== null && strlen($value) > $max) {
                         $this->errors[$field][] = "The $field may not be greater than $max characters.";
                     }
                 } elseif (strpos($rule, 'enum:') === 0) {
                     $allowed = explode(',', substr($rule, 5));
-                    if (!in_array($value, $allowed)) {
+                    if ($value !== null && !in_array($value, $allowed)) {
                         $this->errors[$field][] = "The $field must be one of: " . implode(', ', $allowed);
                     }
                 }
