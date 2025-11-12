@@ -1,0 +1,27 @@
+{
+    "name": "api-php-native-wiel",
+    "description": "REST API PHP Native - Praktikum Pemrograman Jaringan",
+    "type": "project",
+    "license": "MIT",
+    "authors": [
+        {
+            "name": "Wiel",
+            "email": "ciavalen172@gmail.com"
+        }
+    ],
+    "require": {
+        "php": ">=8.1"
+    },
+    "autoload": {
+        "psr-4": {
+            "Src\\": "src/"
+        }
+    },
+    "config": {
+        "optimize-autoloader": true
+    },
+    "scripts": {
+        "serve": "php -S localhost:8000 -t public",
+        "test": "echo 'No tests specified'"
+    }
+}

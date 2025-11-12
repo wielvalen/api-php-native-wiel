@@ -1,198 +1,165 @@
-<!-- PROJECT BADGES -->
-<p align="center">
-  <img src="https://img.shields.io/badge/PHP-8.x-blue?logo=php" alt="PHP Version" />
-  <img src="https://img.shields.io/badge/MySQL-Compatible-orange?logo=mysql" alt="MySQL" />
-  <img src="https://img.shields.io/badge/JWT-Authentication-green?logo=jsonwebtokens" alt="JWT" />
-  <img src="https://img.shields.io/badge/Postman-Tested-success?logo=postman" alt="Postman" />
-</p>
+# API PHP Native - Wiel
 
-<h1 align="center">🧩 API PHP Native — Praktikum Pemrograman Jaringan</h1>
+REST API PHP Native untuk Praktikum Pemrograman Jaringan
 
-<p align="center">
-  RESTful API menggunakan <b>PHP Native tanpa framework</b>.<br/>
-  Dibuat untuk memenuhi tugas praktikum <b>Modul Praktikum Pemrograman Jaringan</b>.
-</p>
+## 🚀 Quick Start
 
----
+### Persyaratan
+- PHP >= 8.1
+- MySQL/MariaDB
+- Composer
 
-## 📘 Deskripsi Proyek
+### Instalasi
 
-API ini dibangun dari nol menggunakan *PHP Native (tanpa framework)* dengan konsep MVC sederhana.  
-Mendukung fitur:
-- Routing manual
-- Autentikasi JWT (login dan middleware)
-- CRUD User dengan PDO
-- Upload file aman (gambar/pdf)
-- Rate limiting per IP/token
-- Pagination dan validasi input
-- CORS Middleware
-- Dokumentasi OpenAPI-lite & Postman Collection
+1. **Clone repository**
+   ```bash
+   git clone <repository-url>
+   cd api-php-native-wiel
+   ```
 
----
+2. **Install dependencies**
+   ```bash
+   composer install
+   ```
 
-## ⚙ Prasyarat
+3. **Setup database**
+   - Import database schema dari file SQL
+   - Konfigurasi database di `config/env.php`
 
-| Komponen | Versi/Deskripsi |
-|-----------|----------------|
-| PHP | ≥ 8.0 |
-| Database | MySQL / MariaDB |
-| Server Lokal | Laragon / XAMPP / PHP built-in |
-| Postman | Untuk testing API |
-| Composer (opsional) | Untuk autoload PSR-4 |
+4. **Jalankan server**
+   ```bash
+   composer run serve
+   # atau
+   php -S localhost:8000 -t public
+   ```
 
----
+## 📁 Struktur Project
 
-## 🚀 Cara Menjalankan
-
-### 1️⃣ Persiapan Proyek
-Salin folder ke direktori server kamu:
-C:\laragon\www\api-php-native-wiel
-
-sql
-Copy code
-
-### 2️⃣ Import Database
-Buat database apiphp, lalu jalankan SQL berikut di phpMyAdmin:
-
-sql
-CREATE TABLE users (
-  id INT AUTO_INCREMENT PRIMARY KEY,
-  name VARCHAR(100) NOT NULL,
-  email VARCHAR(150) NOT NULL UNIQUE,
-  password_hash VARCHAR(255) NOT NULL,
-  role ENUM('user','admin') DEFAULT 'user',
-  created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-  updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
-);
-Tambahkan user admin:
-
-sql
-Copy code
-INSERT INTO users (name,email,password_hash,role)
-VALUES (
-  'wiel',
-  'ciavalen172@gmail.com',
-  '$2y$10$u3y.8ZxSU5qN/utImg5fKeGvv4JksgaLHf9.',
-  'admin'
-);
-(Ganti $2y$10$EXAMPLEHASHREPLACEME dengan hasil password_hash('wiel', PASSWORD_DEFAULT).)
-
-3️⃣ Jalankan Server
-Jalankan server lokal:
-
-bash
-Copy code
-php -S localhost:8000 -t public
-Lalu akses:
-
-bash
-Copy code
-http://localhost:8000/api/v1/health
-
-4️⃣ Akun Default
-makefile
-Copy code
-Email: aciavalen172@gmail.com
-Password: Cahaya_harapan_menerangi_langkahku_2025
-📂 Struktur Folder
-pgsql
-Copy code
+```
 api-php-native-wiel/
-├── public/
-│   ├── index.php
-│   └── .htaccess
-├── src/
-│   ├── Controllers/
-│   ├── Helpers/
-│   ├── Middlewares/
-│   ├── Repositories/
-│   └── Validation/
-├── config/
-│   └── env.php
-├── uploads/
-├── logs/
-├── README.md
-├── openapi-lite.yaml
-├── CHANGELOG.md
-└── API PHP Native.postman_collection.json
-🧠 Fitur Utama
-Fitur	Deskripsi
-🔹 Routing Manual	Mengatur endpoint API di public/index.php
-🔹 Response JSON	Format response konsisten (Response::json())
-🔹 JWT Auth	Login menghasilkan token JWT, dicek lewat middleware
-🔹 Upload File Aman	Validasi MIME type dan batas 2MB
-🔹 Rate Limiting	Batasi request per IP/token
-🔹 Pagination	Diterapkan di endpoint /users
-🔹 CORS Middleware	Mengizinkan akses dari frontend (browser)
-🔹 Postman + OpenAPI	Dokumentasi dan testing otomatis
+├── config/                 # Konfigurasi aplikasi
+│   └── env.php            # Environment configuration
+├── public/                # Public directory (entry point)
+│   ├── index.php          # Main application file
+│   └── .htaccess          # Apache configuration
+├── src/                   # Source code
+│   ├── config/            # Database configuration
+│   ├── controllers/       # API controllers
+│   ├── Helpers/           # Helper classes
+│   ├── Middlewares/       # Authentication & CORS
+│   ├── repositories/      # Data access layer
+│   └── Validation/        # Input validation
+├── storage/               # File storage
+│   └── ratelimit/         # Rate limiting data
+├── uploads/               # User uploaded files
+├── API PHP Native.postman_collection.json  # Postman collection
+├── api-contract.php       # API documentation
+├── composer.json          # Dependencies
+└── README.md             # Documentation
+```
 
-🧪 Testing API Menggunakan Postman
-Gunakan koleksi API PHP Native.postman_collection.json untuk uji cepat di Postman.
+## 🔐 Authentication
 
-🔑 Login
-Endpoint:
+API menggunakan JWT (JSON Web Token) untuk authentication.
 
-bash
-Copy code
+### Login
+```http
 POST /api/v1/auth/login
-Body (JSON):
+Content-Type: application/json
 
-json
-Copy code
 {
-  "email": "ciavalen172@gmail.com",
-  "password": "$2y$10$u3y.8ZxSU5qN/utImg5fKeGvv4JksgaLHf9."
+    "email": "user@example.com",
+    "password": "password123"
 }
-Setelah berhasil login, Postman otomatis menyimpan token di variabel {{token}}.
+```
 
-📋 Endpoint Utama
-Method	Endpoint	Deskripsi
-GET	/api/v1/health	Cek status server
-POST	/api/v1/auth/login	Login user
-GET	/api/v1/users	Tampilkan daftar user
-POST	/api/v1/users	Tambahkan user baru
-PUT	/api/v1/users/{id}	Update user
-DELETE	/api/v1/users/{id}	Hapus user
-POST	/api/v1/upload	Upload file (gambar/pdf)
+### Menggunakan Token
+```http
+Authorization: Bearer {your-jwt-token}
+```
 
-🌐 Dokumentasi OpenAPI-lite
-File dokumentasi API tersedia di:
-openapi-lite.yaml
+## 📚 API Endpoints
 
-Kamu bisa membuka file ini di Swagger Editor:
-👉 https://editor.swagger.io
-dan menampilkan dokumentasi otomatis API kamu.
+### Authentication
+- `POST /api/v1/auth/login` - User login
 
-🧾 Changelog
-Lihat file CHANGELOG.md untuk catatan versi.
-Contoh:
+### Users Management
+- `GET /api/v1/users` - List users
+- `GET /api/v1/users/{id}` - Get user by ID
+- `POST /api/v1/users` - Create new user
+- `PUT /api/v1/users/{id}` - Update user
+- `DELETE /api/v1/users/{id}` - Delete user
 
-markdown
-Copy code
-## [1.0.0] - 2025-11-12
-### Added
-- Routing dasar
-- JWT Auth
-- CRUD Users + Validation
-- Upload File Aman
-- Rate Limiting
-- Dokumentasi OpenAPI & Postman
-🧰 Troubleshooting
-Masalah	Penyebab	Solusi
-❌ 404 Route not found	URL salah	Pastikan path sesuai route di index.php
-⚠ 401 Invalid credentials	Password salah / user belum ada	Periksa tabel users
-⏱ 429 Too Many Requests	Melebihi limit request	Tunggu 1 menit lalu ulangi
-📁 Upload gagal	File terlalu besar atau bukan gambar/pdf	Pastikan ukuran < 2MB dan format valid
+### File Upload
+- `POST /api/v1/upload` - Upload file
+- `GET /api/v1/uploads` - List uploaded files
 
-👨‍💻 Pengembang
-Nama	Keterangan
-Nama:	(WIEL VALENCIA)
-NIM:	(223611020)
-Kelas:	(D5)
-Dosen Pengampu:	(semuel yakobus padang s.kom.m.kom)
+### System
+- `GET /api/v1/health` - Health check
 
-📚 Lisensi
-Proyek ini digunakan untuk keperluan pembelajaran Pemrograman Jaringan.
-Tidak untuk tujuan komersial atau distribusi ulang tanpa izin dosen pengampu.
+## 🧪 Testing
 
-<p align="center"> Dibuat dengan ❤ menggunakan <b>PHP Native</b><br/> © 2025 Praktikum Pemrograman Jaringan kelas D5,universitas kristen Indonesia Toraja (UKIT)</p> 
+### Menggunakan Postman
+1. Import `API PHP Native.postman_collection.json`
+2. Setup environment variables
+3. Test endpoints
+
+### Manual Testing
+```bash
+# Health check
+curl http://localhost:8000/api/v1/health
+
+# Login
+curl -X POST http://localhost:8000/api/v1/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{"email":"user@example.com","password":"password123"}'
+```
+
+## 🔧 Development
+
+### Menambah Endpoint Baru
+1. Buat controller di `src/controllers/`
+2. Tambahkan route di `public/index.php`
+3. Update dokumentasi di `api-contract.php`
+
+### Database Migration
+- Update schema di database
+- Pastikan konfigurasi di `config/env.php` benar
+
+## 📝 Environment Configuration
+
+Edit `config/env.php` untuk konfigurasi:
+
+```php
+return [
+    'db' => [
+        'dsn' => 'mysql:host=127.0.0.1;dbname=your_db;charset=utf8mb4',
+        'user' => 'your_username',
+        'pass' => 'your_password'
+    ],
+    'app' => [
+        'jwt_secret' => 'your-secret-key',
+        'base_url' => 'http://localhost/api-php-native-wiel/public'
+    ]
+];
+```
+
+## 🤝 Contributing
+
+1. Fork repository
+2. Buat branch fitur baru
+3. Commit perubahan
+4. Push ke branch
+5. Buat Pull Request
+
+## 📄 License
+
+MIT License - lihat file LICENSE untuk detail
+
+## 👨‍💻 Author
+
+Wiel - ciavalen172@gmail.com
+
+---
+
+**Praktikum Pemrograman Jaringan**

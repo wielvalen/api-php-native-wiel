@@ -1,29 +1,29 @@
 <?php
-spl_autoload_register(function($class) {
-    // PSR-4 style autoloader for Src\ namespace
-    if (strpos($class, 'Src\\') === 0) {
-        $classPath = str_replace('\\', '/', substr($class, 4)); // remove 'Src\'
-        $file = __DIR__ . '/../src/' . $classPath . '.php';
 
-        if (file_exists($file)) {
-            require $file;
-        } else {
-            // Tambahan opsional untuk debug
-            error_log("Autoload gagal: $file tidak ditemukan");
+// Autoloader - use Composer if available, otherwise manual
+if (file_exists(__DIR__ . '/../vendor/autoload.php')) {
+    require __DIR__ . '/../vendor/autoload.php';
+} else {
+    // Manual autoloader fallback
+    spl_autoload_register(function($class){
+        if(strpos($class,'Src\\')===0){
+            $classPath=str_replace('\\','/',substr($class,4));
+            $file=__DIR__.'/../src/'.$classPath.'.php';
+            if(file_exists($file)){
+                require $file;
+            }else{
+                error_log("Autoload gagal: $file tidak ditemukan");
+            }
         }
-    }
-});
-
-$cfg = require __DIR__ . '/../config/env.php';
-
+    });
+}
+$cfg=require __DIR__.'/../config/env.php';
 use Src\Helpers\Response;
 use Src\Middlewares\CorsMiddleware;
-
-// ===== CORS preflight (OPTIONS) =====
 CorsMiddleware::handle($cfg);
-if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
-    http_response_code(204);
-    exit;
+if($_SERVER['REQUEST_METHOD']==='OPTIONS'){
+http_response_code(204);
+exit;
 }
 
 /* ===========================================================
@@ -43,7 +43,9 @@ $now = time();
 
 if (file_exists($file)) {
     $data = json_decode(file_get_contents($file), true);
-    if (!$data) $data = ['count' => 0, 'start' => $now];
+    if (!$data) {
+        $data = ['count' => 0, 'start' => $now];
+    }
 } else {
     $data = ['count' => 0, 'start' => $now];
 }
@@ -89,10 +91,13 @@ $routes = [
 ];
 
 // ===== Fungsi untuk mencocokkan route =====
-function matchRoute($routes, $method, $path) {
+function matchRoute($routes, $method, $path)
+{
     foreach ($routes as $r) {
         [$m, $p, $h] = $r;
-        if ($m !== $method) continue;
+        if ($m !== $method) {
+            continue;
+        }
 
         $regex = preg_replace('#\{([^/]+)\}#', '([^/]+)', $p);
         if (preg_match('#^' . $regex . '$#', $path, $match)) {
